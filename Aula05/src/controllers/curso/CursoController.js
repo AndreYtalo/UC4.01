@@ -1,81 +1,118 @@
-import { cursoModel } from '../../models/curso/CursoModel.js';
+import { CursoModel } from "../../models/curso/CursoModel.js";
 
 export class CursoController {
-    static async listarCursos(req, res) {
+
+    static listarCursos(req, res) {
         try {
-            const cursos = cursoModel.listarCursos();
+            const cursos = CursoModel.listarCursos();
             if (cursos.length === 0 || !cursos) {
-                return res.status(404).json({ message: 'NENHUM CURSO CADASTRADO' });
+                res.status(400).json({ msg: "Nenhum curso cadastrado no banco!" });
+                return;
             }
-            return res.status(200).json(cursos);
+            res.status(200).json({ msg: "Cursos encontrados.", cursos });
         } catch (error) {
-            return res.status(500).json({ message: 'Erro interno do servidor' });
+            res.status(500).json({ msg: "Erro interno ao listar os cursos", erro: error.message });
         }
     }
-
-    static async buscarCursoPorId(req, res) {
+    static buscarCursoPorId(req, res) {
         try {
             const { id } = req.params;
-            const curso = cursoModel.buscarCursoId(id);
+            if (!id) {
+                res.status(400).json({ msg: "Nennhum id fornecido" });
+                return;
+            }
+            const curso = CursoModel.buscarCursoId(id);
             if (!curso) {
-                return res.status(404).json({ message: 'Curso não encontrado' });
+                res.status(404).json({ msg: "Curso não encontrado!" });
+                return;
             }
-            return res.status(200).json(curso);
+            res.status(200).json({ msg: "Curso encontrado!", curso });
         } catch (error) {
-            return res.status(500).json({ message: 'Erro interno do servidor' });
+            res.status(500).json({ msg: "Erro interno ao buscar curso", erro: error.message });
         }
     }
-
-    static async criarCurso(req, res) {
+    static criarCurso(req, res) {
         try {
             const { nome } = req.body;
             if (!nome) {
-                return res.status(400).json({ message: 'Nome do curso é obrigatório' });
+                res.status(400).json({ msg: "Todos os campos devem ser preenchidos!" });
+                return;
             }
-            const novoCurso = cursoModel.criarCurso(nome);
-            return res.status(201).json(novoCurso);
+            const cursos = CursoModel.listarCursos();
+            const buscarCurso = cursos.find(c => c.nome.toLowerCase() === nome.toLowerCase());
+            if (buscarCurso) {
+                res.status(400).json({ msg: "Curso já existente" });
+                return;
+            }
+            const novoCurso = CursoModel.criarCurso(nome);
+            res.status(201).json({ msg: "Curso criado com sucesso!", novoCurso });
+
         } catch (error) {
-            return res.status(500).json({ message: 'Erro interno do servidor' });
+            res.status(500).json({ msg: "Erro interno ao cadastrar curso", erro: error.message });
         }
     }
 
-    static async atualizarCurso(req, res) {
+    static atualizarCurso(req, res) {
         try {
             const { id } = req.params;
             const { nome } = req.body;
             if (!nome) {
-                return res.status(400).json({ message: 'Nome do curso é obrigatório' });
+                res.status(400).json({ msg: "TOdos os campos devem ser preenchidos!" });
+                return;
             }
-            const cursoAtualizado = cursoModel.atualizarCurso(id, nome);
+            const cursos = CursoModel.listarCursos();
+            const buscarCurso = cursos.find(c => c.nome.toLowerCase() === nome.toLowerCase());
+
+            if (buscarCurso) {
+                res.status(400).json({ msg: "Curso já existente" })
+                return
+            }
+            const cursoAtualizado = CursoModel.atualizarCurso(id, nome);
             if (!cursoAtualizado) {
-                return res.status(404).json({ message: 'Curso não encontrado' });
+                res.status(404).json({ msg: "Curso inexistente" });
+                return;
             }
-            return res.status(200).json(cursoAtualizado);
+            res.status(200).json({ msg: "Curso atualizado com sucesso", cursoAtualizado });
         } catch (error) {
-            return res.status(500).json({ message: 'Erro interno do servidor' });
+            res.status(500).json({ msg: "Erro interno ao atualizar curso", erro: error.message });
         }
     }
 
-    static async deletarCurso(req, res) {
+    static deletarCurso(req, res) {
         try {
             const { id } = req.params;
-            const deletado = cursoModel.deletarCurso(id);
-            if (!deletado) {
-                return res.status(404).json({ message: 'Curso não encontrado' });
+            const cursoDeletado = CursoModel.deletarCurso(id);
+            if (!cursoDeletado) {
+                res.status(404).json({ msg: "Curso não encontrado" });
+                return
             }
-            return res.status(200).json({ message: 'Curso deletado com sucesso' });
+            res.status(200).json({ msg: "Curso deletado com sucesso!" });
         } catch (error) {
-            return res.status(500).json({ message: 'Erro interno do servidor' });
+            res.status(500).json({ msg: "Erro interno ao deletar curso.", erro: error.message });
         }
     }
 
-    static async listarAlunosPorCurso(req, res) {
+    static buscarAlunosPorCurso(req, res) {
         try {
-            const { id } = req.params;
-            const alunos = cursoModel.listarAlunosPorCurso(id);
-            return res.status(200).json(alunos);
+            const { idCurso } = req.params;
+            const curso = CursoModel.buscarCursoId(idCurso);
+            if (!curso) {
+                res.status(404).json({ msg: "Curso inexistente." });
+                return
+            }
+            const alunosCurso = CursoModel.listarAlunosPorCurso(idCurso);
+            if (alunosCurso.length === 0) {
+                res.status(200).json({ msg: "Nenhum aluno vinculado ao curso", alunosCurso });
+                return;
+            }
+            res.status(200).json({ msg: "Alunos encontrados", alunosCurso });
+
         } catch (error) {
-            return res.status(500).json({ message: 'Erro interno do servidor' });
+            res.status(500).json({ msg: "Erro interno ao buscar alunos por curso", erro: error.message });
         }
     }
+
+
+
+
 }
